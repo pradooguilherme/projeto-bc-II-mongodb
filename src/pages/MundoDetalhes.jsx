@@ -325,7 +325,7 @@ function ChartCard({ title, data, color }) {
         <div className="chart-card">
             <h3>{title}</h3>
             <div className="chart-card__body">
-                <ResponsiveContainer width="100%" height={280}>
+                <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={displayData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="#C69C6D" />
                         <XAxis dataKey="tipo" tick={{ fill: '#3A3A3A', fontFamily: 'Minecraftia, sans-serif', fontSize: 12 }} angle={-10} textAnchor="end" interval={0} height={60} />
