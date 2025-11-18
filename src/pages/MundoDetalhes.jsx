@@ -93,6 +93,10 @@ export default function MundoDetalhes() {
         ]
     }, [data])
 
+    const entidadesData = estatisticas?.entidades ?? []
+    const estruturasData = estatisticas?.estruturas ?? []
+    const hasVisualizationData = entidadesData.length > 0 || estruturasData.length > 0
+
     return (
         <section className="details-page minecraft-page">
             <div className="details-page__header">
@@ -117,12 +121,12 @@ export default function MundoDetalhes() {
                     <p>Nada registrado para este mundo.</p>
                 )}
 
-                {!loadingStats && estatisticas && (estatisticas.entidades?.length || estatisticas.estruturas?.length) ? (
+                {!loadingStats && estatisticas && hasVisualizationData ? (
                     <div className="charts-grid">
                         <div className="chart-card">
                             <h3>Entidades por Tipo</h3>
                             <ResponsiveContainer width="100%" height={250}>
-                                <BarChart data={estatisticas.entidades}>
+                                <BarChart data={entidadesData}>
                                     <CartesianGrid stroke="#ccc" />
                                     <XAxis dataKey="tipo" />
                                     <YAxis />
@@ -135,7 +139,7 @@ export default function MundoDetalhes() {
                         <div className="chart-card">
                             <h3>Estruturas por Tipo</h3>
                             <ResponsiveContainer width="100%" height={250}>
-                                <BarChart data={estatisticas.estruturas}>
+                                <BarChart data={estruturasData}>
                                     <CartesianGrid stroke="#ccc" />
                                     <XAxis dataKey="tipo" />
                                     <YAxis />
@@ -147,7 +151,7 @@ export default function MundoDetalhes() {
                     </div>
                 ) : null}
 
-                {!loadingStats && estatisticas && !(estatisticas.entidades?.length || estatisticas.estruturas?.length) && (
+                {!loadingStats && estatisticas && !hasVisualizationData && (
                     <p>Nada registrado para este mundo.</p>
                 )}
             </div>
