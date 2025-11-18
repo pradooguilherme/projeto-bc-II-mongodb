@@ -52,6 +52,10 @@ body {
     gap: 24px;
 }
 
+.minecraft-page {
+    overflow: visible !important;
+}
+
 .minecraft-hero {
     background: var(--mc-panel);
     border: 3px solid var(--mc-panel-border);
