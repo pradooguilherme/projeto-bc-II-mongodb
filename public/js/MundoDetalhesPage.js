@@ -33,9 +33,9 @@ export class MundoDetalhesPage {
 
     #renderShell() {
         this.root.innerHTML = `
-            <section class="details-page">
+            <section class="details-page minecraft-page">
                 <div class="details-page__header">
-                    <a class="back-link" href="/">← Voltar</a>
+                    <a class="minecraft-button minecraft-button--secondary back-link" href="/">← Voltar</a>
                     <div>
                         <p class="details-page__subtitle">Visualizando mundo</p>
                         <h1 class="details-page__title" data-component="world-title">Carregando...</h1>
@@ -51,7 +51,7 @@ export class MundoDetalhesPage {
 
     #setLoadingState() {
         this.contentElement.innerHTML = `
-            <div class="state-message">
+            <div class="minecraft-state">
                 <p>Carregando detalhes...</p>
             </div>
         `
@@ -59,7 +59,7 @@ export class MundoDetalhesPage {
 
     #showError(message) {
         this.contentElement.innerHTML = `
-            <div class="state-message state-message--error">
+            <div class="minecraft-state minecraft-state--error">
                 <p>${message ?? 'Erro ao carregar detalhes do mundo.'}</p>
             </div>
         `
@@ -71,16 +71,16 @@ export class MundoDetalhesPage {
 
         this.contentElement.innerHTML = `
             ${this.#renderInformacoes(mundo)}
+            ${this.#renderBiomas(biomas)}
             ${this.#renderPortais(portais)}
             ${this.#renderEstruturas(estruturas)}
-            ${this.#renderBiomas(biomas)}
             ${this.#renderEntidades(entidades)}
         `
     }
 
     #renderSection(title, body) {
         return `
-            <section class="details-section">
+            <section class="details-section minecraft-section">
                 <div class="details-section__header">
                     <h2>${title}</h2>
                 </div>

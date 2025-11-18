@@ -59,9 +59,9 @@ export default function MundoDetalhes() {
     }, [data])
 
     return (
-        <section className="details-page">
+        <section className="details-page minecraft-page">
             <div className="details-page__header">
-                <Link className="back-link" to="/">← Voltar</Link>
+                <Link className="minecraft-button minecraft-button--secondary back-link" to="/">← Voltar</Link>
                 <div>
                     <p className="details-page__subtitle">Visualizando mundo</p>
                     <h1 className="details-page__title">
@@ -72,13 +72,13 @@ export default function MundoDetalhes() {
             </div>
 
             {loading && (
-                <div className="state-message">
+                <div className="minecraft-state">
                     <p>Carregando detalhes...</p>
                 </div>
             )}
 
             {error && !loading && (
-                <div className="state-message state-message--error">
+                <div className="minecraft-state minecraft-state--error">
                     <p>{error}</p>
                 </div>
             )}
@@ -90,7 +90,7 @@ export default function MundoDetalhes() {
 
 function renderSection(title, children) {
     return (
-        <section className="details-section" key={title}>
+        <section className="details-section minecraft-section" key={title}>
             <div className="details-section__header">
                 <h2>{title}</h2>
             </div>

@@ -32,9 +32,11 @@ export class HomePage {
 
     #renderShell() {
         this.root.innerHTML = `
-            <section>
-                <h1>Mundos cadastrados</h1>
-                <div data-component="worlds-grid" class="worlds-grid"></div>
+            <section class="minecraft-page">
+                <div class="minecraft-hero">
+                    <h1 class="minecraft-title">Mundos cadastrados</h1>
+                </div>
+                <div data-component="worlds-grid" class="minecraft-grid"></div>
             </section>
         `
         this.listContainer = this.root.querySelector('[data-component="worlds-grid"]')
@@ -42,7 +44,7 @@ export class HomePage {
 
     #setLoadingState() {
         this.listContainer.innerHTML = `
-            <div class="state-message">
+            <div class="minecraft-state">
                 <p>Carregando mundos...</p>
             </div>
         `
@@ -50,7 +52,7 @@ export class HomePage {
 
     #showEmptyState() {
         this.listContainer.innerHTML = `
-            <div class="state-message state-message--empty">
+            <div class="minecraft-state minecraft-empty">
                 <p>Nenhum mundo cadastrado.</p>
             </div>
         `
@@ -58,7 +60,7 @@ export class HomePage {
 
     #showError(message) {
         this.listContainer.innerHTML = `
-            <div class="state-message state-message--error">
+            <div class="minecraft-state minecraft-state--error">
                 <p>${message ?? 'Erro ao carregar mundos.'}</p>
             </div>
         `
@@ -77,18 +79,18 @@ export class HomePage {
     #createWorldCard(mundo) {
         const detalhesUrl = `/mundos/${encodeURIComponent(mundo.id)}`
         const formatMeta = (label, value) => `
-            <div class="world-card__meta">
-                ${label}: <span class="world-card__value">${value ?? '—'}</span>
-            </div>
+            <p class="minecraft-card__meta">
+                <strong>${label}:</strong> <span class="minecraft-card__value">${value ?? '—'}</span>
+            </p>
         `
 
         return `
-            <article class="world-card">
-                <h2 class="world-card__title">${mundo.nome}</h2>
+            <article class="minecraft-card minecraft-card--stacked">
+                <h2 class="minecraft-card__title">${mundo.nome}</h2>
                 ${formatMeta('Seed', mundo.seed)}
                 ${formatMeta('Tick Rate', mundo.tick_rate ?? mundo.tickRate)}
-                <div class="world-card__actions">
-                    <a class="world-card__link" href="${detalhesUrl}">Ver detalhes →</a>
+                <div class="minecraft-card__actions">
+                    <a class="minecraft-button" href="${detalhesUrl}">Ver detalhes →</a>
                 </div>
             </article>
         `
