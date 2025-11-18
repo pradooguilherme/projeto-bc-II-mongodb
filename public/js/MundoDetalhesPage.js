@@ -24,6 +24,11 @@ export class MundoDetalhesPage {
 
     async init() {
         await Promise.all([
+            this.#loadTiposBasicos(),
+            this.#loadTodosMundos()
+        ])
+
+        await Promise.all([
             this.#loadDetalhes(),
             this.#loadEstatisticas()
         ])
@@ -138,6 +143,44 @@ export class MundoDetalhesPage {
             this.stats = { loading: false, error: error.message, data: null }
         } finally {
             this.#updateVisualization()
+        }
+    }
+
+    async #loadTiposBasicos() {
+        try {
+            const [entidades, estruturas, portais] = await Promise.all([
+                fetch('/tipos/entidades'),
+                fetch('/tipos/estruturas'),
+                fetch('/tipos/portais')
+            ])
+
+            const resultados = await Promise.all([
+                entidades.json(),
+                estruturas.json(),
+                portais.json()
+            ])
+
+            this.typeOptions = {
+                entidades: Array.isArray(resultados[0]) ? resultados[0] : [],
+                estruturas: Array.isArray(resultados[1]) ? resultados[1] : [],
+                portais: Array.isArray(resultados[2]) ? resultados[2] : []
+            }
+        } catch (error) {
+            console.error('Erro ao carregar os tipos disponíveis', error)
+        }
+    }
+
+    async #loadTodosMundos() {
+        try {
+            const response = await fetch('/mundos')
+            if (!response.ok) {
+                throw new Error('Falha ao carregar lista de mundos')
+            }
+            const data = await response.json()
+            this.allMundos = Array.isArray(data) ? data : []
+        } catch (error) {
+            console.error('Erro ao carregar mundos', error)
+            this.allMundos = []
         }
     }
 
@@ -348,9 +391,12 @@ export class MundoDetalhesPage {
             }
         })
 
-        modal.querySelector('form')?.addEventListener('submit', (event) => {
+        const form = modal.querySelector('form')
+        this.#populateFormOptions(form, type)
+
+        form?.addEventListener('submit', (event) => {
             event.preventDefault()
-            this.#closeModal()
+            this.#handleFormSubmit(type, event.currentTarget)
         })
 
         this.modalRoot.appendChild(modal)
@@ -457,5 +503,166 @@ export class MundoDetalhesPage {
             this.activeModal.remove()
             this.activeModal = null
         }
+    }
+
+    #populateFormOptions(form, type) {
+        if (!form) return
+
+        if (type === 'entity') {
+            this.#fillSelect(form.querySelector('select[name="tipo_id"]'), this.typeOptions.entidades)
+        }
+
+        if (type === 'structure') {
+            this.#fillSelect(form.querySelector('select[name="tipo_id"]'), this.typeOptions.estruturas)
+        }
+
+        if (type === 'portal') {
+            const tipoSelect = form.querySelector('select[name="tipo_id"]')
+            const destinoSelect = form.querySelector('select[name="destino_mundo_id"]')
+            this.#fillSelect(tipoSelect, this.typeOptions.portais)
+            this.#renderPortalDestinos(tipoSelect, destinoSelect)
+            tipoSelect?.addEventListener('change', () => this.#renderPortalDestinos(tipoSelect, destinoSelect))
+        }
+    }
+
+    #fillSelect(selectEl, options) {
+        if (!selectEl) return
+        const opts = Array.isArray(options) ? options : []
+        const items = opts.map((item) => `<option value="${item.id}">${item.nome}</option>`)
+        selectEl.innerHTML = `<option value="">Selecione</option>${items.join('')}`
+    }
+
+    #renderPortalDestinos(tipoSelect, destinoSelect) {
+        if (!destinoSelect) return
+        const tipoId = Number(tipoSelect?.value)
+        const tipo = this.typeOptions.portais.find((item) => item.id === tipoId)
+        const origemDimensao = this.state.data?.mundo?.dimensao ?? null
+
+        const options = this.allMundos.filter((mundo) => {
+            if (!tipo) return true
+            if (!origemDimensao || !mundo.dimensao) return true
+            return this.#portalCompatibilidade(tipo.nome, origemDimensao, mundo.dimensao)
+        })
+
+        const html = options.map((mundo) => `<option value="${mundo.id}">${mundo.nome}</option>`)
+        destinoSelect.innerHTML = `<option value="">Selecione</option>${html.join('')}`
+    }
+
+    #portalCompatibilidade(tipoNome, origemDimensao, destinoDimensao) {
+        const baseTipo = (tipoNome ?? '').toLowerCase()
+        const origem = (origemDimensao ?? '').toLowerCase()
+        const destino = (destinoDimensao ?? '').toLowerCase()
+        const conjunto = new Set([origem, destino])
+
+        if (baseTipo.includes('nether')) {
+            return conjunto.has('overworld') && conjunto.has('nether')
+        }
+
+        if (baseTipo.includes('end')) {
+            return conjunto.has('overworld') && conjunto.has('end')
+        }
+
+        return true
+    }
+
+    async #handleFormSubmit(type, form) {
+        if (!form) return
+
+        try {
+            if (type === 'entity') {
+                await this.#submitEntidade(form)
+            } else if (type === 'structure') {
+                await this.#submitEstrutura(form)
+            } else if (type === 'portal') {
+                await this.#submitPortal(form)
+            }
+
+            this.#closeModal()
+            await Promise.all([
+                this.#loadDetalhes(),
+                this.#loadEstatisticas()
+            ])
+        } catch (error) {
+            alert(error.message ?? 'Falha ao salvar dados')
+        }
+    }
+
+    #getNumericValue(formData, key) {
+        const value = formData.get(key)
+        if (value === null || value === '') {
+            return undefined
+        }
+        const parsed = Number(value)
+        if (Number.isNaN(parsed)) {
+            return undefined
+        }
+        return parsed
+    }
+
+    async #submitEntidade(form) {
+        const formData = new FormData(form)
+        const payload = {
+            tipo_id: Number(formData.get('tipo_id')),
+            nome: formData.get('nome'),
+            vida_atual: this.#getNumericValue(formData, 'vida_atual'),
+            inventario: formData.get('inventario'),
+            x: this.#getNumericValue(formData, 'x'),
+            y: this.#getNumericValue(formData, 'y'),
+            z: this.#getNumericValue(formData, 'z')
+        }
+
+        if (!payload.tipo_id || !payload.nome) {
+            throw new Error('Preencha os campos obrigatórios')
+        }
+
+        await this.#postJson(`/mundos/${encodeURIComponent(this.worldId)}/entidades`, payload)
+    }
+
+    async #submitEstrutura(form) {
+        const formData = new FormData(form)
+        const payload = {
+            tipo_id: Number(formData.get('tipo_id')),
+            x: this.#getNumericValue(formData, 'x'),
+            y: this.#getNumericValue(formData, 'y'),
+            z: this.#getNumericValue(formData, 'z')
+        }
+
+        if (!payload.tipo_id || payload.x === undefined || payload.y === undefined || payload.z === undefined) {
+            throw new Error('Preencha todos os campos obrigatórios')
+        }
+
+        await this.#postJson(`/mundos/${encodeURIComponent(this.worldId)}/estruturas`, payload)
+    }
+
+    async #submitPortal(form) {
+        const formData = new FormData(form)
+        const payload = {
+            tipo_id: Number(formData.get('tipo_id')),
+            destino_mundo_id: Number(formData.get('destino_mundo_id')),
+            x: this.#getNumericValue(formData, 'x'),
+            y: this.#getNumericValue(formData, 'y'),
+            z: this.#getNumericValue(formData, 'z')
+        }
+
+        if (!payload.tipo_id || !payload.destino_mundo_id || payload.x === undefined || payload.y === undefined || payload.z === undefined) {
+            throw new Error('Preencha todos os campos obrigatórios do portal')
+        }
+
+        await this.#postJson(`/mundos/${encodeURIComponent(this.worldId)}/portais`, payload)
+    }
+
+    async #postJson(url, body) {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        })
+
+        if (!response.ok) {
+            const data = await response.json().catch(() => ({}))
+            throw new Error(data.message ?? 'Falha na requisição')
+        }
+
+        return response.json().catch(() => ({}))
     }
 }
