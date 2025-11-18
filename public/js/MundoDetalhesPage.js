@@ -7,11 +7,19 @@ export class MundoDetalhesPage {
             error: null,
             data: null
         }
+        this.stats = {
+            loading: true,
+            error: null,
+            data: null
+        }
         this.#renderShell()
     }
 
     async init() {
-        await this.#loadDetalhes()
+        await Promise.all([
+            this.#loadDetalhes(),
+            this.#loadEstatisticas()
+        ])
     }
 
     async #loadDetalhes() {
@@ -38,14 +46,16 @@ export class MundoDetalhesPage {
                     <a class="minecraft-button minecraft-button--secondary back-link" href="/">← Voltar</a>
                     <div>
                         <p class="details-page__subtitle">Visualizando mundo</p>
-                        <h1 class="details-page__title" data-component="world-title">Carregando...</h1>
+                        <h1 class="details-page__title" data-component="world-title">DEBUG MUNDO DETALHES</h1>
                     </div>
                 </div>
+                <div class="debug-visualizacao">DEBUG VISUALIZAÇÃO</div>
                 <div data-component="details-content"></div>
             </section>
         `
 
         this.titleElement = this.root.querySelector('[data-component="world-title"]')
+        this.debugVisualization = this.root.querySelector('.debug-visualizacao')
         this.contentElement = this.root.querySelector('[data-component="details-content"]')
     }
 
@@ -69,6 +79,10 @@ export class MundoDetalhesPage {
         const { mundo, portais, biomas, estruturas, entidades } = this.state.data
         this.titleElement.textContent = mundo.nome
 
+        if (this.debugVisualization) {
+            this.debugVisualization.innerHTML = this.#renderVisualization()
+        }
+
         this.contentElement.innerHTML = `
             ${this.#renderInformacoes(mundo)}
             ${this.#renderBiomas(biomas)}
@@ -76,6 +90,25 @@ export class MundoDetalhesPage {
             ${this.#renderEstruturas(estruturas)}
             ${this.#renderEntidades(entidades)}
         `
+    }
+
+    async #loadEstatisticas() {
+        this.stats = { loading: true, error: null, data: null }
+        try {
+            const response = await fetch(`/mundos/${encodeURIComponent(this.worldId)}/estatisticas`)
+            if (!response.ok) {
+                throw new Error('Falha ao carregar estatísticas do mundo')
+            }
+            const data = await response.json()
+            this.stats = { loading: false, error: null, data }
+        } catch (error) {
+            console.error('Erro ao carregar estatísticas:', error)
+            this.stats = { loading: false, error: error.message, data: null }
+        } finally {
+            if (this.debugVisualization) {
+                this.debugVisualization.innerHTML = this.#renderVisualization()
+            }
+        }
     }
 
     #renderSection(title, body) {
@@ -204,5 +237,54 @@ export class MundoDetalhesPage {
         }
 
         return String(inventario)
+    }
+
+    #renderVisualization() {
+        const sectionStart = `
+            <div class="minecraft-section">
+                <h2 class="minecraft-title">VISUALIZAÇÃO DO MUNDO</h2>
+        `
+
+        if (this.stats.loading) {
+            return `${sectionStart}<p>Carregando gráficos...</p></div>`
+        }
+
+        if (this.stats.error) {
+            return `${sectionStart}<p>${this.stats.error}</p></div>`
+        }
+
+        if (!this.stats.data) {
+            return `${sectionStart}<p>Nada registrado para este mundo.</p></div>`
+        }
+
+        const entidades = this.stats.data.entidades ?? []
+        const estruturas = this.stats.data.estruturas ?? []
+
+        if (!entidades.length && !estruturas.length) {
+            return `${sectionStart}<p>Nada registrado para este mundo.</p></div>`
+        }
+
+        const renderList = (items, title) => {
+            if (!items.length) {
+                return `<div class="chart-card"><h3>${title}</h3><p>Nada registrado.</p></div>`
+            }
+
+            const rows = items.map(item => `<li><strong>${item.tipo}</strong>: ${item.quantidade}</li>`).join('')
+            return `
+                <div class="chart-card">
+                    <h3>${title}</h3>
+                    <ul>${rows}</ul>
+                </div>
+            `
+        }
+
+        return `
+            ${sectionStart}
+            <div class="charts-grid">
+                ${renderList(entidades, 'Entidades por Tipo')}
+                ${renderList(estruturas, 'Estruturas por Tipo')}
+            </div>
+            </div>
+        `
     }
 }
