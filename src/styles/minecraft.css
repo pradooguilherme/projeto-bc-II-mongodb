@@ -262,6 +262,18 @@ body {
     color: var(--mc-text);
 }
 
+.details-page {
+    overflow: visible !important;
+}
+
+.details-page__header {
+    margin-bottom: 20px !important;
+}
+
+.details-section {
+    margin-top: 20px !important;
+}
+
 .minecraft-section {
     background: #f3ebd8;
     border: 4px solid #3a3a3a;
