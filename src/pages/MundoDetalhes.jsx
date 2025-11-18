@@ -106,30 +106,45 @@ export default function MundoDetalhes() {
     }, [data])
 
     const visualizationSection = useMemo(() => {
+        const renderWrapper = (content) => (
+            <div className="minecraft-section">
+                <h2 className="minecraft-title">VISUALIZAÇÃO DO MUNDO</h2>
+                {content}
+            </div>
+        )
+
         if (estatisticas.loading) {
-            return (
-                <div className="minecraft-section">
-                    <h2 className="minecraft-title">Visualização do Mundo</h2>
-                    <div className="minecraft-state">
-                        <p>Carregando estatísticas...</p>
-                    </div>
+            return renderWrapper(
+                <div className="minecraft-state">
+                    <p>Carregando visualização...</p>
                 </div>
             )
         }
 
         if (estatisticas.error) {
-            return (
-                <div className="minecraft-section">
-                    <h2 className="minecraft-title">Visualização do Mundo</h2>
-                    <div className="minecraft-state minecraft-state--error">
-                        <p>{estatisticas.error}</p>
-                    </div>
+            return renderWrapper(
+                <div className="minecraft-state minecraft-state--error">
+                    <p>{estatisticas.error}</p>
                 </div>
             )
         }
 
         if (!estatisticas.data) {
-            return null
+            return renderWrapper(
+                <div className="minecraft-state minecraft-empty">
+                    <p>Nada registrado para este mundo.</p>
+                </div>
+            )
+        }
+
+        const { entidades = [], estruturas = [] } = estatisticas.data
+
+        if (!entidades.length && !estruturas.length) {
+            return renderWrapper(
+                <div className="minecraft-state minecraft-empty">
+                    <p>Nada registrado para este mundo.</p>
+                </div>
+            )
         }
 
         return renderVisualizationSection(estatisticas.data)
