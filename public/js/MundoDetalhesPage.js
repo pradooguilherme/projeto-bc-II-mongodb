@@ -46,16 +46,16 @@ export class MundoDetalhesPage {
                     <a class="minecraft-button minecraft-button--secondary back-link" href="/">← Voltar</a>
                     <div>
                         <p class="details-page__subtitle">Visualizando mundo</p>
-                        <h1 class="details-page__title" data-component="world-title">DEBUG MUNDO DETALHES</h1>
+                        <h1 class="details-page__title" data-component="world-title">Carregando...</h1>
                     </div>
                 </div>
-                <div class="debug-visualizacao">DEBUG VISUALIZAÇÃO</div>
+                <div data-component="world-visualization"></div>
                 <div data-component="details-content"></div>
             </section>
         `
 
         this.titleElement = this.root.querySelector('[data-component="world-title"]')
-        this.debugVisualization = this.root.querySelector('.debug-visualizacao')
+        this.visualizationContainer = this.root.querySelector('[data-component="world-visualization"]')
         this.contentElement = this.root.querySelector('[data-component="details-content"]')
     }
 
@@ -79,9 +79,7 @@ export class MundoDetalhesPage {
         const { mundo, portais, biomas, estruturas, entidades } = this.state.data
         this.titleElement.textContent = mundo.nome
 
-        if (this.debugVisualization) {
-            this.debugVisualization.innerHTML = this.#renderVisualization()
-        }
+        this.#updateVisualization()
 
         this.contentElement.innerHTML = `
             ${this.#renderInformacoes(mundo)}
@@ -105,9 +103,7 @@ export class MundoDetalhesPage {
             console.error('Erro ao carregar estatísticas:', error)
             this.stats = { loading: false, error: error.message, data: null }
         } finally {
-            if (this.debugVisualization) {
-                this.debugVisualization.innerHTML = this.#renderVisualization()
-            }
+            this.#updateVisualization()
         }
     }
 
@@ -239,52 +235,67 @@ export class MundoDetalhesPage {
         return String(inventario)
     }
 
+    #updateVisualization() {
+        if (!this.visualizationContainer) return
+        this.visualizationContainer.innerHTML = this.#renderVisualization()
+    }
+
     #renderVisualization() {
         const sectionStart = `
-            <div class="minecraft-section">
-                <h2 class="minecraft-title">VISUALIZAÇÃO DO MUNDO</h2>
+            <section class="details-section minecraft-section">
+                <div class="details-section__header">
+                    <h2>Visualização do mundo</h2>
+                </div>
         `
 
         if (this.stats.loading) {
-            return `${sectionStart}<p>Carregando gráficos...</p></div>`
+            return `${sectionStart}<div class="minecraft-state"><p>Carregando visualização...</p></div></section>`
         }
 
         if (this.stats.error) {
-            return `${sectionStart}<p>${this.stats.error}</p></div>`
+            return `${sectionStart}<div class="minecraft-state minecraft-state--error"><p>${this.stats.error}</p></div></section>`
         }
 
         if (!this.stats.data) {
-            return `${sectionStart}<p>Nada registrado para este mundo.</p></div>`
+            return `${sectionStart}<p>Nada registrado para este mundo.</p></section>`
         }
 
         const entidades = this.stats.data.entidades ?? []
         const estruturas = this.stats.data.estruturas ?? []
+        const hasData = entidades.length || estruturas.length
 
-        if (!entidades.length && !estruturas.length) {
-            return `${sectionStart}<p>Nada registrado para este mundo.</p></div>`
+        if (!hasData) {
+            return `${sectionStart}<p>Nada registrado para este mundo.</p></section>`
         }
 
-        const renderList = (items, title) => {
+        const renderList = (title, items) => {
             if (!items.length) {
-                return `<div class="chart-card"><h3>${title}</h3><p>Nada registrado.</p></div>`
+                return `
+                    <article class="details-card details-card--stacked">
+                        <h3 class="details-card__title">${title}</h3>
+                        <p>Nenhum registro encontrado.</p>
+                    </article>
+                `
             }
 
             const rows = items.map(item => `<li><strong>${item.tipo}</strong>: ${item.quantidade}</li>`).join('')
             return `
-                <div class="chart-card">
-                    <h3>${title}</h3>
-                    <ul>${rows}</ul>
-                </div>
+                <article class="details-card details-card--stacked">
+                    <h3 class="details-card__title">${title}</h3>
+                    <ul>
+                        ${rows}
+                    </ul>
+                </article>
             `
         }
 
         return `
             ${sectionStart}
-            <div class="charts-grid">
-                ${renderList(entidades, 'Entidades por Tipo')}
-                ${renderList(estruturas, 'Estruturas por Tipo')}
+            <div class="details-grid">
+                ${renderList('Entidades por tipo', entidades)}
+                ${renderList('Estruturas por tipo', estruturas)}
             </div>
-            </div>
+            </section>
         `
     }
 }
