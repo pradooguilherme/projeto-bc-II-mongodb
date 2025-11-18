@@ -12,6 +12,13 @@ export class MundoDetalhesPage {
             error: null,
             data: null
         }
+        this.typeOptions = {
+            entidades: [],
+            estruturas: [],
+            portais: []
+        }
+        this.allMundos = []
+        this.activeModal = null
         this.#renderShell()
     }
 
@@ -49,14 +56,24 @@ export class MundoDetalhesPage {
                         <h1 class="details-page__title" data-component="world-title">Carregando...</h1>
                     </div>
                 </div>
+                <div class="actions-row">
+                    <button class="minecraft-button" data-action="open-entity">Adicionar Entidade</button>
+                    <button class="minecraft-button" data-action="open-structure">Adicionar Estrutura</button>
+                    <button class="minecraft-button" data-action="open-portal">Adicionar Portal</button>
+                </div>
                 <div data-component="world-visualization"></div>
                 <div data-component="details-content"></div>
+                <div data-component="modal-root"></div>
             </section>
         `
 
         this.titleElement = this.root.querySelector('[data-component="world-title"]')
         this.visualizationContainer = this.root.querySelector('[data-component="world-visualization"]')
         this.contentElement = this.root.querySelector('[data-component="details-content"]')
+        this.modalRoot = this.root.querySelector('[data-component="modal-root"]')
+        this.actionsContainer = this.root.querySelector('.actions-row')
+
+        this.#setupActions()
     }
 
     #setLoadingState() {
@@ -65,6 +82,23 @@ export class MundoDetalhesPage {
                 <p>Carregando detalhes...</p>
             </div>
         `
+    }
+
+    #setupActions() {
+        if (!this.actionsContainer) return
+        this.actionsContainer.addEventListener('click', (event) => {
+            const action = event.target?.dataset?.action
+            if (!action) return
+            event.preventDefault()
+
+            if (action === 'open-entity') {
+                this.#openModal('entity')
+            } else if (action === 'open-structure') {
+                this.#openModal('structure')
+            } else if (action === 'open-portal') {
+                this.#openModal('portal')
+            }
+        })
     }
 
     #showError(message) {
@@ -297,5 +331,131 @@ export class MundoDetalhesPage {
             </div>
             </section>
         `
+    }
+
+    #openModal(type) {
+        if (!this.modalRoot) return
+
+        this.#closeModal()
+
+        const modal = document.createElement('div')
+        modal.className = 'mc-modal'
+        modal.innerHTML = this.#getModalTemplate(type)
+
+        modal.addEventListener('click', (event) => {
+            if (event.target.classList.contains('mc-modal') || event.target.dataset.closeModal === 'true') {
+                this.#closeModal()
+            }
+        })
+
+        modal.querySelector('form')?.addEventListener('submit', (event) => {
+            event.preventDefault()
+            this.#closeModal()
+        })
+
+        this.modalRoot.appendChild(modal)
+        this.activeModal = modal
+    }
+
+    #getModalTemplate(type) {
+        const titles = {
+            entity: 'Adicionar Entidade',
+            structure: 'Adicionar Estrutura',
+            portal: 'Adicionar Portal'
+        }
+
+        return `
+            <div class="mc-modal__backdrop" data-close-modal="true"></div>
+            <div class="mc-modal__content">
+                <header class="mc-modal__header">
+                    <h3>${titles[type] ?? 'Modal'}</h3>
+                    <button type="button" class="mc-modal__close" data-close-modal="true">×</button>
+                </header>
+                <form class="mc-form" data-modal-form="${type}">
+                    ${this.#renderFormFields(type)}
+                    <div class="mc-form__actions">
+                        <button type="submit" class="minecraft-button">Salvar</button>
+                        <button type="button" class="minecraft-button minecraft-button--secondary" data-close-modal="true">Cancelar</button>
+                    </div>
+                </form>
+            </div>
+        `
+    }
+
+    #renderFormFields(type) {
+        if (type === 'entity') {
+            return `
+                <label>
+                    <span>Tipo da entidade</span>
+                    <select name="tipo_id"></select>
+                </label>
+                <label>
+                    <span>Nome</span>
+                    <input type="text" name="nome" required />
+                </label>
+                <label>
+                    <span>Vida atual</span>
+                    <input type="number" name="vida_atual" />
+                </label>
+                <label>
+                    <span>Inventário</span>
+                    <input type="text" name="inventario" />
+                </label>
+                ${this.#renderCoordinateFields()}
+            `
+        }
+
+        if (type === 'structure') {
+            return `
+                <label>
+                    <span>Tipo da estrutura</span>
+                    <select name="tipo_id"></select>
+                </label>
+                ${this.#renderCoordinateFields(true)}
+            `
+        }
+
+        if (type === 'portal') {
+            return `
+                <label>
+                    <span>Tipo de portal</span>
+                    <select name="tipo_id"></select>
+                </label>
+                <label>
+                    <span>Destino</span>
+                    <select name="destino_mundo_id"></select>
+                </label>
+                ${this.#renderCoordinateFields(true)}
+            `
+        }
+
+        return ''
+    }
+
+    #renderCoordinateFields(required = false) {
+        const attrs = required ? 'required' : ''
+        return `
+            <div class="mc-form__coordinates">
+                <label>
+                    <span>X</span>
+                    <input type="number" name="x" ${attrs} />
+                </label>
+                <label>
+                    <span>Y</span>
+                    <input type="number" name="y" ${attrs} />
+                </label>
+                <label>
+                    <span>Z</span>
+                    <input type="number" name="z" ${attrs} />
+                </label>
+            </div>
+        `
+    }
+
+    #closeModal() {
+        if (this.activeModal) {
+            this.activeModal.remove()
+            this.activeModal = null
+        }
     }
 }
