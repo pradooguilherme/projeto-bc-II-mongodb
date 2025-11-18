@@ -16,7 +16,7 @@ const initialState = {
     data: null
 }
 
-const initialStatsState = {
+const initialEstatisticasState = {
     loading: true,
     error: null,
     data: null
@@ -25,7 +25,7 @@ const initialStatsState = {
 export default function MundoDetalhes() {
     const { id } = useParams()
     const [state, setState] = useState(initialState)
-    const [statsState, setStatsState] = useState(initialStatsState)
+    const [estatisticas, setEstatisticas] = useState(initialEstatisticasState)
 
     useEffect(() => {
         let isMounted = true
@@ -61,8 +61,8 @@ export default function MundoDetalhes() {
     useEffect(() => {
         let isMounted = true
 
-        async function fetchStats() {
-            setStatsState(prev => ({ ...prev, loading: true, error: null }))
+        async function fetchEstatisticas() {
+            setEstatisticas(prev => ({ ...prev, loading: true, error: null }))
             try {
                 const response = await fetch(`/mundos/${encodeURIComponent(id)}/estatisticas`)
                 if (!response.ok) {
@@ -70,18 +70,18 @@ export default function MundoDetalhes() {
                 }
                 const data = await response.json()
                 if (isMounted) {
-                    setStatsState({ loading: false, error: null, data })
+                    setEstatisticas({ loading: false, error: null, data })
                 }
             } catch (error) {
                 console.error(error)
                 if (isMounted) {
-                    setStatsState({ loading: false, error: error.message, data: null })
+                    setEstatisticas({ loading: false, error: error.message, data: null })
                 }
             }
         }
 
         if (id) {
-            fetchStats()
+            fetchEstatisticas()
         }
 
         return () => {
@@ -106,7 +106,7 @@ export default function MundoDetalhes() {
     }, [data])
 
     const visualizationSection = useMemo(() => {
-        if (statsState.loading) {
+        if (estatisticas.loading) {
             return (
                 <div className="minecraft-section">
                     <h2 className="minecraft-title">Visualização do Mundo</h2>
@@ -117,23 +117,23 @@ export default function MundoDetalhes() {
             )
         }
 
-        if (statsState.error) {
+        if (estatisticas.error) {
             return (
                 <div className="minecraft-section">
                     <h2 className="minecraft-title">Visualização do Mundo</h2>
                     <div className="minecraft-state minecraft-state--error">
-                        <p>{statsState.error}</p>
+                        <p>{estatisticas.error}</p>
                     </div>
                 </div>
             )
         }
 
-        if (!statsState.data) {
+        if (!estatisticas.data) {
             return null
         }
 
-        return renderVisualizationSection(statsState.data)
-    }, [statsState])
+        return renderVisualizationSection(estatisticas.data)
+    }, [estatisticas])
 
     return (
         <section className="details-page minecraft-page">
