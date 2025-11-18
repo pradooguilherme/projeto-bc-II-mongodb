@@ -289,7 +289,11 @@ body {
 }
 
 .chart-card__body {
-    height: 280px;
+    height: 260px;
+    min-height: 260px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .charts-grid {
@@ -308,7 +312,8 @@ body {
 
 @media (max-width: 640px) {
     .chart-card__body {
-        height: 240px;
+        height: 220px;
+        min-height: 220px;
     }
 
     .chart-card {
