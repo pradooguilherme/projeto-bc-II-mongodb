@@ -26,3 +26,7 @@ export async function getDetalhesMundo(req, res, next) {
         next(error)
     }
 }
+
+export async function getEstatisticas(req, res) {
+    res.status(501).json({ message: 'Estatísticas não implementadas' })
+}
