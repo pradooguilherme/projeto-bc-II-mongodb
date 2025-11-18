@@ -324,31 +324,37 @@ function renderCoords(entidade) {
 function renderVisualizationSection(data) {
     return (
         <div className="minecraft-section">
-            <h2 className="minecraft-title">Visualização do Mundo</h2>
+            <h2 className="minecraft-title">VISUALIZAÇÃO DO MUNDO</h2>
             <div className="charts-grid">
                 <ChartCard title="Entidades por Tipo" color="#6BA543" data={data.entidades} />
-                <ChartCard title="Estruturas por Tipo" color="#745A33" data={data.estruturas} />
+                <ChartCard title="Estruturas por Tipo" color="#3A83F5" data={data.estruturas} />
             </div>
         </div>
     )
 }
 
 function ChartCard({ title, data, color }) {
-    const displayData = data?.length ? data : [{ tipo: 'Sem dados', quantidade: 0 }]
+    const hasData = Array.isArray(data) && data.length > 0
 
     return (
         <div className="chart-card">
             <h3>{title}</h3>
             <div className="chart-card__body">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={displayData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="#C69C6D" />
-                        <XAxis dataKey="tipo" tick={{ fill: '#3A3A3A', fontFamily: 'Minecraftia, sans-serif', fontSize: 12 }} angle={-10} textAnchor="end" interval={0} height={60} />
-                        <YAxis tick={{ fill: '#3A3A3A', fontFamily: 'Minecraftia, sans-serif', fontSize: 12 }} allowDecimals={false} />
-                        <Tooltip contentStyle={{ background: '#1E1E1E', border: '2px solid #5E5E5E', borderRadius: 0, color: '#fff' }} />
-                        <Bar dataKey="quantidade" fill={color} radius={[0, 0, 0, 0]} />
-                    </BarChart>
-                </ResponsiveContainer>
+                {hasData ? (
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                            <CartesianGrid stroke="#ccc" strokeDasharray="3 3" />
+                            <XAxis dataKey="tipo" tick={{ fill: '#3A3A3A', fontFamily: 'Minecraftia, sans-serif', fontSize: 12 }} interval={0} angle={-10} textAnchor="end" height={60} />
+                            <YAxis tick={{ fill: '#3A3A3A', fontFamily: 'Minecraftia, sans-serif', fontSize: 12 }} allowDecimals={false} />
+                            <Tooltip contentStyle={{ background: '#1E1E1E', border: '2px solid #5E5E5E', borderRadius: 0, color: '#fff' }} />
+                            <Bar dataKey="quantidade" fill={color} />
+                        </BarChart>
+                    </ResponsiveContainer>
+                ) : (
+                    <div className="minecraft-state minecraft-empty">
+                        <p>Nada registrado para este mundo.</p>
+                    </div>
+                )}
             </div>
         </div>
     )
