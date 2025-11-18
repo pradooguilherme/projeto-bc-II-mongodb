@@ -1,4 +1,11 @@
-import { listarMundos, getDetalhesMundo as getDetalhesMundoService, getEstatisticas as getEstatisticasService } from '../services/mundos.service.js'
+import {
+    listarMundos,
+    getDetalhesMundo as getDetalhesMundoService,
+    getEstatisticas as getEstatisticasService,
+    criarEntidade as criarEntidadeService,
+    criarEstrutura as criarEstruturaService,
+    criarPortal as criarPortalService
+} from '../services/mundos.service.js'
 
 export async function getMundos(req, res, next) {
     try {
@@ -37,6 +44,105 @@ export async function getEstatisticas(req, res, next) {
 
         const data = await getEstatisticasService(id)
         res.json(data)
+    } catch (error) {
+        if (error.status) {
+            return res.status(error.status).json({ message: error.message })
+        }
+        next(error)
+    }
+}
+
+function parseCoordinate(value) {
+    if (value === undefined || value === null || value === '') {
+        return undefined
+    }
+    const parsed = Number(value)
+    if (Number.isNaN(parsed)) {
+        return undefined
+    }
+    return parsed
+}
+
+export async function criarEntidade(req, res, next) {
+    try {
+        const mundoId = Number(req.params.id)
+        if (Number.isNaN(mundoId)) {
+            return res.status(400).json({ message: 'ID de mundo inválido' })
+        }
+
+        const payload = {
+            tipo_id: Number(req.body.tipo_id),
+            nome: req.body.nome,
+            vida_atual: req.body.vida_atual ? Number(req.body.vida_atual) : null,
+            inventario: req.body.inventario ?? null,
+            x: parseCoordinate(req.body.x),
+            y: parseCoordinate(req.body.y),
+            z: parseCoordinate(req.body.z)
+        }
+
+        if (!payload.tipo_id || !payload.nome) {
+            return res.status(400).json({ message: 'Dados inválidos para entidade' })
+        }
+
+        const entidade = await criarEntidadeService(mundoId, payload)
+        res.status(201).json(entidade)
+    } catch (error) {
+        if (error.status) {
+            return res.status(error.status).json({ message: error.message })
+        }
+        next(error)
+    }
+}
+
+export async function criarEstrutura(req, res, next) {
+    try {
+        const mundoId = Number(req.params.id)
+        if (Number.isNaN(mundoId)) {
+            return res.status(400).json({ message: 'ID de mundo inválido' })
+        }
+
+        const payload = {
+            tipo_id: Number(req.body.tipo_id),
+            x: parseCoordinate(req.body.x),
+            y: parseCoordinate(req.body.y),
+            z: parseCoordinate(req.body.z)
+        }
+
+        if (!payload.tipo_id || payload.x === undefined || payload.y === undefined || payload.z === undefined) {
+            return res.status(400).json({ message: 'Dados inválidos para estrutura' })
+        }
+
+        const estrutura = await criarEstruturaService(mundoId, payload)
+        res.status(201).json(estrutura)
+    } catch (error) {
+        if (error.status) {
+            return res.status(error.status).json({ message: error.message })
+        }
+        next(error)
+    }
+}
+
+export async function criarPortal(req, res, next) {
+    try {
+        const mundoId = Number(req.params.id)
+        if (Number.isNaN(mundoId)) {
+            return res.status(400).json({ message: 'ID de mundo inválido' })
+        }
+
+        const payload = {
+            tipo_id: Number(req.body.tipo_id),
+            destino_mundo_id: Number(req.body.destino_mundo_id),
+            x: parseCoordinate(req.body.x),
+            y: parseCoordinate(req.body.y),
+            z: parseCoordinate(req.body.z)
+        }
+
+        if (!payload.tipo_id || !payload.destino_mundo_id) {
+            return res.status(400).json({ message: 'Dados inválidos para portal' })
+        }
+
+        const portal = await criarPortalService(mundoId, payload)
+        res.status(201).json(portal)
     } catch (error) {
         if (error.status) {
             return res.status(error.status).json({ message: error.message })
