@@ -2,7 +2,7 @@ import { query, getClient } from '../db/index.js'
 
 export async function listarMundos() {
     const { rows } = await query(
-        'SELECT id, nome, seed, tick_rate FROM mundo'
+        'SELECT id, nome, seed, tick_rate, dimensao FROM mundo'
     )
 
     return rows
@@ -10,7 +10,7 @@ export async function listarMundos() {
 
 export async function getDetalhesMundo(id) {
     const { rows: mundos } = await query(
-        'SELECT id, nome, seed, tick_rate FROM mundo WHERE id = $1',
+        'SELECT id, nome, seed, tick_rate, dimensao FROM mundo WHERE id = $1',
         [id]
     )
 
