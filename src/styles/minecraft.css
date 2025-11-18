@@ -286,6 +286,8 @@ body {
     font-family: 'Minecraftia', sans-serif;
     color: var(--mc-wood-dark);
     text-transform: uppercase;
+    text-align: center;
+    font-weight: 700;
 }
 
 .chart-card__body {
