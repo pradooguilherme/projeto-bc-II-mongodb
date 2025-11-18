@@ -266,16 +266,18 @@ body {
     background: #f3ebd8;
     border: 4px solid #3a3a3a;
     padding: 20px;
-    margin-bottom: 20px;
+    margin-bottom: 30px;
     font-family: 'Minecraftia', sans-serif;
 }
 
 .chart-card {
-    background: #f9f4e8;
+    background: #fff7e3;
     border: 4px solid #5e5e5e;
     padding: 15px;
     border-radius: 0;
     flex: 1 1 320px;
+    width: 480px;
+    max-width: 95%;
     box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.2);
 }
 
@@ -292,13 +294,14 @@ body {
 
 .charts-grid {
     display: flex;
-    gap: 20px;
     flex-wrap: wrap;
-    justify-content: space-between;
+    gap: 20px;
+    justify-content: center;
 }
 
 .minecraft-title {
     font-family: 'Minecraftia', sans-serif;
+    font-size: 26px;
     text-align: center;
     margin-bottom: 20px;
 }
