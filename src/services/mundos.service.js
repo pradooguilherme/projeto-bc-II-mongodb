@@ -82,3 +82,45 @@ export async function getDetalhesMundo(id) {
         entidades
     }
 }
+
+export async function getEstatisticas(id) {
+    const { rowCount } = await query('SELECT id FROM mundo WHERE id = $1', [id])
+
+    if (!rowCount) {
+        const error = new Error('Mundo não encontrado')
+        error.status = 404
+        throw error
+    }
+
+    const { rows: entidadesRows } = await query(
+        `SELECT et.nome AS tipo, COUNT(*) AS quantidade
+        FROM entidade e
+        JOIN entidade_tipo et ON et.id = e.tipo_id
+        WHERE e.mundo_id = $1
+        GROUP BY et.nome
+        ORDER BY quantidade DESC`,
+        [id]
+    )
+
+    const { rows: estruturasRows } = await query(
+        `SELECT st.nome AS tipo, COUNT(*) AS quantidade
+        FROM estrutura_instancia ei
+        JOIN estrutura_tipo st ON st.id = ei.tipo_id
+        WHERE ei.mundo_id = $1
+        GROUP BY st.nome
+        ORDER BY quantidade DESC`,
+        [id]
+    )
+
+    const entidades = entidadesRows.map((row) => ({
+        tipo: row.tipo,
+        quantidade: Number(row.quantidade)
+    }))
+
+    const estruturas = estruturasRows.map((row) => ({
+        tipo: row.tipo,
+        quantidade: Number(row.quantidade)
+    }))
+
+    return { entidades, estruturas }
+}
