@@ -8,15 +8,9 @@ import {
     Tooltip,
     CartesianGrid,
     ResponsiveContainer
-} from 'recharts'
+} from "recharts"
 
 const initialState = {
-    loading: true,
-    error: null,
-    data: null
-}
-
-const initialEstatisticasState = {
     loading: true,
     error: null,
     data: null
@@ -25,7 +19,8 @@ const initialEstatisticasState = {
 export default function MundoDetalhes() {
     const { id } = useParams()
     const [state, setState] = useState(initialState)
-    const [estatisticas, setEstatisticas] = useState(initialEstatisticasState)
+    const [estatisticas, setEstatisticas] = useState(null)
+    const [loadingStats, setLoadingStats] = useState(true)
 
     useEffect(() => {
         let isMounted = true
@@ -62,7 +57,7 @@ export default function MundoDetalhes() {
         let isMounted = true
 
         async function fetchEstatisticas() {
-            setEstatisticas(prev => ({ ...prev, loading: true, error: null }))
+            setLoadingStats(true)
             try {
                 const response = await fetch(`/mundos/${encodeURIComponent(id)}/estatisticas`)
                 if (!response.ok) {
@@ -70,12 +65,16 @@ export default function MundoDetalhes() {
                 }
                 const data = await response.json()
                 if (isMounted) {
-                    setEstatisticas({ loading: false, error: null, data })
+                    setEstatisticas(data)
                 }
             } catch (error) {
                 console.error(error)
                 if (isMounted) {
-                    setEstatisticas({ loading: false, error: error.message, data: null })
+                    setEstatisticas(null)
+                }
+            } finally {
+                if (isMounted) {
+                    setLoadingStats(false)
                 }
             }
         }
@@ -113,7 +112,7 @@ export default function MundoDetalhes() {
             </div>
         )
 
-        if (estatisticas.loading) {
+        if (loadingStats) {
             return renderWrapper(
                 <div className="minecraft-state">
                     <p>Carregando visualização...</p>
@@ -121,15 +120,7 @@ export default function MundoDetalhes() {
             )
         }
 
-        if (estatisticas.error) {
-            return renderWrapper(
-                <div className="minecraft-state minecraft-state--error">
-                    <p>{estatisticas.error}</p>
-                </div>
-            )
-        }
-
-        if (!estatisticas.data) {
+        if (!estatisticas) {
             return renderWrapper(
                 <div className="minecraft-state minecraft-empty">
                     <p>Nada registrado para este mundo.</p>
@@ -137,7 +128,7 @@ export default function MundoDetalhes() {
             )
         }
 
-        const { entidades = [], estruturas = [] } = estatisticas.data
+        const { entidades = [], estruturas = [] } = estatisticas
 
         if (!entidades.length && !estruturas.length) {
             return renderWrapper(
@@ -147,8 +138,8 @@ export default function MundoDetalhes() {
             )
         }
 
-        return renderVisualizationSection(estatisticas.data)
-    }, [estatisticas])
+        return renderVisualizationSection(estatisticas)
+    }, [estatisticas, loadingStats])
 
     return (
         <section className="details-page minecraft-page">
