@@ -90,7 +90,7 @@ export class HomePage {
                 ${formatMeta('Seed', mundo.seed)}
                 ${formatMeta('Tick Rate', mundo.tick_rate ?? mundo.tickRate)}
                 <div class="minecraft-card__actions">
-                    <a class="minecraft-button" href="${detalhesUrl}">Ver detalhes →</a>
+                    <a class="minecraft-button" href="${detalhesUrl}">Ver detalhes e visualização →</a>
                 </div>
             </article>
         `
