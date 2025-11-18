@@ -296,3 +296,106 @@ body {
     text-align: center;
     margin-bottom: 20px;
 }
+
+.actions-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+}
+
+.mc-modal {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.mc-modal__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.mc-modal__content {
+    position: relative;
+    background: #f3ebd8;
+    border: 4px solid #3a3a3a;
+    padding: 24px;
+    width: min(520px, 90%);
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.mc-modal__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.mc-modal__header h3 {
+    margin: 0;
+    font-family: 'Minecraftia', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.mc-modal__close {
+    border: 3px solid #3a3a3a;
+    background: #fff;
+    cursor: pointer;
+    font-size: 1.2rem;
+    line-height: 1;
+    padding: 4px 10px;
+}
+
+.mc-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.mc-form label {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.mc-form input,
+.mc-form select {
+    border: 2px solid #3a3a3a;
+    padding: 8px;
+    background: #fff;
+    font-family: inherit;
+}
+
+.mc-form__coordinates {
+    display: flex;
+    gap: 12px;
+}
+
+.mc-form__coordinates label {
+    flex: 1;
+}
+
+.mc-form__actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+}
+
+@media (max-width: 640px) {
+    .mc-form__coordinates {
+        flex-direction: column;
+    }
+
+    .mc-form__actions {
+        flex-direction: column;
+    }
+}
