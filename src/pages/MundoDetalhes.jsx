@@ -1,7 +1,22 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import {
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    Tooltip,
+    CartesianGrid,
+    ResponsiveContainer
+} from 'recharts'
 
 const initialState = {
+    loading: true,
+    error: null,
+    data: null
+}
+
+const initialStatsState = {
     loading: true,
     error: null,
     data: null
@@ -10,6 +25,7 @@ const initialState = {
 export default function MundoDetalhes() {
     const { id } = useParams()
     const [state, setState] = useState(initialState)
+    const [statsState, setStatsState] = useState(initialStatsState)
 
     useEffect(() => {
         let isMounted = true
@@ -42,6 +58,37 @@ export default function MundoDetalhes() {
         }
     }, [id])
 
+    useEffect(() => {
+        let isMounted = true
+
+        async function fetchStats() {
+            setStatsState(prev => ({ ...prev, loading: true, error: null }))
+            try {
+                const response = await fetch(`/mundos/${encodeURIComponent(id)}/estatisticas`)
+                if (!response.ok) {
+                    throw new Error('Não foi possível carregar as estatísticas do mundo.')
+                }
+                const data = await response.json()
+                if (isMounted) {
+                    setStatsState({ loading: false, error: null, data })
+                }
+            } catch (error) {
+                console.error(error)
+                if (isMounted) {
+                    setStatsState({ loading: false, error: error.message, data: null })
+                }
+            }
+        }
+
+        if (id) {
+            fetchStats()
+        }
+
+        return () => {
+            isMounted = false
+        }
+    }, [id])
+
     const { loading, error, data } = state
 
     const sections = useMemo(() => {
@@ -57,6 +104,36 @@ export default function MundoDetalhes() {
             renderEntidadesSection(data.entidades)
         ]
     }, [data])
+
+    const visualizationSection = useMemo(() => {
+        if (statsState.loading) {
+            return (
+                <div className="minecraft-section">
+                    <h2 className="minecraft-title">Visualização do Mundo</h2>
+                    <div className="minecraft-state">
+                        <p>Carregando estatísticas...</p>
+                    </div>
+                </div>
+            )
+        }
+
+        if (statsState.error) {
+            return (
+                <div className="minecraft-section">
+                    <h2 className="minecraft-title">Visualização do Mundo</h2>
+                    <div className="minecraft-state minecraft-state--error">
+                        <p>{statsState.error}</p>
+                    </div>
+                </div>
+            )
+        }
+
+        if (!statsState.data) {
+            return null
+        }
+
+        return renderVisualizationSection(statsState.data)
+    }, [statsState])
 
     return (
         <section className="details-page minecraft-page">
@@ -82,6 +159,8 @@ export default function MundoDetalhes() {
                     <p>{error}</p>
                 </div>
             )}
+
+            {visualizationSection}
 
             {!loading && !error && sections}
         </section>
@@ -224,5 +303,38 @@ function renderCoords(entidade) {
         <p className="details-card__meta">
             <strong>Coordenadas:</strong> ({entidade.x ?? '—'}, {entidade.y ?? '—'}, {entidade.z ?? '—'})
         </p>
+    )
+}
+
+function renderVisualizationSection(data) {
+    return (
+        <div className="minecraft-section">
+            <h2 className="minecraft-title">Visualização do Mundo</h2>
+            <div className="charts-grid">
+                <ChartCard title="Entidades por Tipo" color="#6BA543" data={data.entidades} />
+                <ChartCard title="Estruturas por Tipo" color="#745A33" data={data.estruturas} />
+            </div>
+        </div>
+    )
+}
+
+function ChartCard({ title, data, color }) {
+    const displayData = data?.length ? data : [{ tipo: 'Sem dados', quantidade: 0 }]
+
+    return (
+        <div className="chart-card">
+            <h3>{title}</h3>
+            <div className="chart-card__body">
+                <ResponsiveContainer width="100%" height={280}>
+                    <BarChart data={displayData} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="#C69C6D" />
+                        <XAxis dataKey="tipo" tick={{ fill: '#3A3A3A', fontFamily: 'Minecraftia, sans-serif', fontSize: 12 }} angle={-10} textAnchor="end" interval={0} height={60} />
+                        <YAxis tick={{ fill: '#3A3A3A', fontFamily: 'Minecraftia, sans-serif', fontSize: 12 }} allowDecimals={false} />
+                        <Tooltip contentStyle={{ background: '#1E1E1E', border: '2px solid #5E5E5E', borderRadius: 0, color: '#fff' }} />
+                        <Bar dataKey="quantidade" fill={color} radius={[0, 0, 0, 0]} />
+                    </BarChart>
+                </ResponsiveContainer>
+            </div>
+        </div>
     )
 }
