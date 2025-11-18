@@ -44,18 +44,6 @@ export default function MundoDetalhes() {
             }
         }
 
-        if (id) {
-            fetchDetalhes()
-        }
-
-        return () => {
-            isMounted = false
-        }
-    }, [id])
-
-    useEffect(() => {
-        let isMounted = true
-
         async function fetchEstatisticas() {
             setLoadingStats(true)
             try {
@@ -68,7 +56,7 @@ export default function MundoDetalhes() {
                     setEstatisticas(data)
                 }
             } catch (error) {
-                console.error(error)
+                console.error('Erro ao carregar estatísticas:', error)
                 if (isMounted) {
                     setEstatisticas(null)
                 }
@@ -80,6 +68,7 @@ export default function MundoDetalhes() {
         }
 
         if (id) {
+            fetchDetalhes()
             fetchEstatisticas()
         }
 
