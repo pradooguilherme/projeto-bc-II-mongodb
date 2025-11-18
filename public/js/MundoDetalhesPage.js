@@ -1,0 +1,208 @@
+export class MundoDetalhesPage {
+    constructor(root, worldId) {
+        this.root = root
+        this.worldId = worldId
+        this.state = {
+            loading: true,
+            error: null,
+            data: null
+        }
+        this.#renderShell()
+    }
+
+    async init() {
+        await this.#loadDetalhes()
+    }
+
+    async #loadDetalhes() {
+        this.#setLoadingState()
+        try {
+            const response = await fetch(`/mundos/${encodeURIComponent(this.worldId)}/detalhes`)
+            if (!response.ok) {
+                throw new Error('Falha ao carregar os detalhes do mundo')
+            }
+            const data = await response.json()
+            this.state = { loading: false, error: null, data }
+            this.#renderDetalhes()
+        } catch (error) {
+            console.error(error)
+            this.state = { loading: false, error: error.message, data: null }
+            this.#showError(error.message)
+        }
+    }
+
+    #renderShell() {
+        this.root.innerHTML = `
+            <section class="details-page">
+                <div class="details-page__header">
+                    <a class="back-link" href="/">← Voltar</a>
+                    <div>
+                        <p class="details-page__subtitle">Visualizando mundo</p>
+                        <h1 class="details-page__title" data-component="world-title">Carregando...</h1>
+                    </div>
+                </div>
+                <div data-component="details-content"></div>
+            </section>
+        `
+
+        this.titleElement = this.root.querySelector('[data-component="world-title"]')
+        this.contentElement = this.root.querySelector('[data-component="details-content"]')
+    }
+
+    #setLoadingState() {
+        this.contentElement.innerHTML = `
+            <div class="state-message">
+                <p>Carregando detalhes...</p>
+            </div>
+        `
+    }
+
+    #showError(message) {
+        this.contentElement.innerHTML = `
+            <div class="state-message state-message--error">
+                <p>${message ?? 'Erro ao carregar detalhes do mundo.'}</p>
+            </div>
+        `
+    }
+
+    #renderDetalhes() {
+        const { mundo, portais, biomas, estruturas, entidades } = this.state.data
+        this.titleElement.textContent = mundo.nome
+
+        this.contentElement.innerHTML = `
+            ${this.#renderInformacoes(mundo)}
+            ${this.#renderPortais(portais)}
+            ${this.#renderEstruturas(estruturas)}
+            ${this.#renderBiomas(biomas)}
+            ${this.#renderEntidades(entidades)}
+        `
+    }
+
+    #renderSection(title, body) {
+        return `
+            <section class="details-section">
+                <div class="details-section__header">
+                    <h2>${title}</h2>
+                </div>
+                ${body}
+            </section>
+        `
+    }
+
+    #renderInformacoes(mundo) {
+        const body = `
+            <div class="details-grid details-grid--info">
+                ${this.#infoCard('Nome', mundo.nome)}
+                ${this.#infoCard('Seed', mundo.seed ?? '—')}
+                ${this.#infoCard('Tick Rate', mundo.tick_rate ?? mundo.tickRate ?? '—')}
+            </div>
+        `
+        return this.#renderSection('Informações do mundo', body)
+    }
+
+    #infoCard(label, value) {
+        return `
+            <div class="details-card">
+                <span class="details-card__label">${label}</span>
+                <strong class="details-card__value">${value}</strong>
+            </div>
+        `
+    }
+
+    #renderPortais(portais = []) {
+        if (!portais?.length) {
+            return this.#renderSection('Portais conectados', this.#renderEmptyMessage('Nenhum portal conectado a este mundo.'))
+        }
+
+        const cards = portais.map((portal) => `
+            <article class="details-card details-card--stacked">
+                <h3 class="details-card__title">${portal.tipo_portal}</h3>
+                <p class="details-card__meta"><strong>Origem:</strong> ${portal.origem_mundo}</p>
+                <p class="details-card__meta"><strong>Destino:</strong> ${portal.destino_mundo}</p>
+            </article>
+        `)
+
+        const body = `<div class="details-grid">${cards.join('')}</div>`
+        return this.#renderSection('Portais conectados', body)
+    }
+
+    #renderEstruturas(estruturas = []) {
+        if (!estruturas?.length) {
+            return this.#renderSection('Estruturas registradas', this.#renderEmptyMessage('Nenhuma estrutura cadastrada neste mundo.'))
+        }
+
+        const cards = estruturas.map((estrutura) => `
+            <article class="details-card details-card--stacked">
+                <h3 class="details-card__title">${estrutura.tipo}</h3>
+                <p class="details-card__meta"><strong>ID:</strong> ${estrutura.id}</p>
+                <p class="details-card__meta"><strong>Posição:</strong> (${estrutura.x}, ${estrutura.y}, ${estrutura.z})</p>
+            </article>
+        `)
+
+        const body = `<div class="details-grid">${cards.join('')}</div>`
+        return this.#renderSection('Estruturas registradas', body)
+    }
+
+    #renderBiomas(biomas = []) {
+        if (!biomas?.length) {
+            return this.#renderSection('Biomas do mundo', this.#renderEmptyMessage('Nenhum bioma associado.'))
+        }
+
+        const cards = biomas.map((bioma) => `
+            <article class="details-card details-card--center">
+                <h3 class="details-card__title">${bioma.nome}</h3>
+            </article>
+        `)
+
+        const body = `<div class="details-grid details-grid--compact">${cards.join('')}</div>`
+        return this.#renderSection('Biomas do mundo', body)
+    }
+
+    #renderEntidades(entidades = []) {
+        if (!entidades?.length) {
+            return this.#renderSection('Entidades presentes no mundo', this.#renderEmptyMessage('Nenhuma entidade foi localizada neste mundo.'))
+        }
+
+        const cards = entidades.map((entidade) => {
+            const hasCoordinates = [entidade.x, entidade.y, entidade.z].some((value) => value !== null && value !== undefined)
+            const coords = hasCoordinates
+                ? `<p class="details-card__meta"><strong>Coordenadas:</strong> (${entidade.x ?? '—'}, ${entidade.y ?? '—'}, ${entidade.z ?? '—'})</p>`
+                : ''
+
+            return `
+                <article class="details-card details-card--stacked">
+                    <h3 class="details-card__title">${entidade.nome}</h3>
+                    <p class="details-card__meta"><strong>Tipo:</strong> ${entidade.tipo}</p>
+                    <p class="details-card__meta"><strong>Vida atual:</strong> ${entidade.vida_atual ?? '—'}</p>
+                    <p class="details-card__meta"><strong>Inventário:</strong> ${this.#formatInventario(entidade.inventario)}</p>
+                    ${coords}
+                </article>
+            `
+        })
+
+        const body = `<div class="details-grid">${cards.join('')}</div>`
+        return this.#renderSection('Entidades presentes no mundo', body)
+    }
+
+    #renderEmptyMessage(message) {
+        return `
+            <div class="details-empty">${message}</div>
+        `
+    }
+
+    #formatInventario(inventario) {
+        if (inventario === null || inventario === undefined || inventario === '') {
+            return '—'
+        }
+
+        if (typeof inventario === 'object') {
+            try {
+                return JSON.stringify(inventario)
+            } catch (error) {
+                return '—'
+            }
+        }
+
+        return String(inventario)
+    }
+}
