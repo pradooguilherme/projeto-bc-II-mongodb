@@ -93,43 +93,6 @@ export default function MundoDetalhes() {
         ]
     }, [data])
 
-    const visualizationSection = useMemo(() => {
-        const renderWrapper = (content) => (
-            <div className="minecraft-section">
-                <h2 className="minecraft-title">VISUALIZAÇÃO DO MUNDO</h2>
-                {content}
-            </div>
-        )
-
-        if (loadingStats) {
-            return renderWrapper(
-                <div className="minecraft-state">
-                    <p>Carregando visualização...</p>
-                </div>
-            )
-        }
-
-        if (!estatisticas) {
-            return renderWrapper(
-                <div className="minecraft-state minecraft-empty">
-                    <p>Nada registrado para este mundo.</p>
-                </div>
-            )
-        }
-
-        const { entidades = [], estruturas = [] } = estatisticas
-
-        if (!entidades.length && !estruturas.length) {
-            return renderWrapper(
-                <div className="minecraft-state minecraft-empty">
-                    <p>Nada registrado para este mundo.</p>
-                </div>
-            )
-        }
-
-        return renderVisualizationSection(estatisticas)
-    }, [estatisticas, loadingStats])
-
     return (
         <section className="details-page minecraft-page">
             <div className="details-page__header">
@@ -143,6 +106,52 @@ export default function MundoDetalhes() {
                 </div>
             </div>
 
+            <div className="minecraft-section">
+                <h2 className="minecraft-title">VISUALIZAÇÃO DO MUNDO</h2>
+
+                {loadingStats && (
+                    <p>Carregando gráficos...</p>
+                )}
+
+                {!loadingStats && !estatisticas && (
+                    <p>Nada registrado para este mundo.</p>
+                )}
+
+                {!loadingStats && estatisticas && (estatisticas.entidades?.length || estatisticas.estruturas?.length) ? (
+                    <div className="charts-grid">
+                        <div className="chart-card">
+                            <h3>Entidades por Tipo</h3>
+                            <ResponsiveContainer width="100%" height={250}>
+                                <BarChart data={estatisticas.entidades}>
+                                    <CartesianGrid stroke="#ccc" />
+                                    <XAxis dataKey="tipo" />
+                                    <YAxis />
+                                    <Tooltip />
+                                    <Bar dataKey="quantidade" fill="#6BA543" />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+
+                        <div className="chart-card">
+                            <h3>Estruturas por Tipo</h3>
+                            <ResponsiveContainer width="100%" height={250}>
+                                <BarChart data={estatisticas.estruturas}>
+                                    <CartesianGrid stroke="#ccc" />
+                                    <XAxis dataKey="tipo" />
+                                    <YAxis />
+                                    <Tooltip />
+                                    <Bar dataKey="quantidade" fill="#3A83F5" />
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </div>
+                ) : null}
+
+                {!loadingStats && estatisticas && !(estatisticas.entidades?.length || estatisticas.estruturas?.length) && (
+                    <p>Nada registrado para este mundo.</p>
+                )}
+            </div>
+
             {loading && (
                 <div className="minecraft-state">
                     <p>Carregando detalhes...</p>
@@ -154,9 +163,6 @@ export default function MundoDetalhes() {
                     <p>{error}</p>
                 </div>
             )}
-
-            {visualizationSection}
-
             {!loading && !error && sections}
         </section>
     )
@@ -298,44 +304,5 @@ function renderCoords(entidade) {
         <p className="details-card__meta">
             <strong>Coordenadas:</strong> ({entidade.x ?? '—'}, {entidade.y ?? '—'}, {entidade.z ?? '—'})
         </p>
-    )
-}
-
-function renderVisualizationSection(data) {
-    return (
-        <div className="minecraft-section">
-            <h2 className="minecraft-title">VISUALIZAÇÃO DO MUNDO</h2>
-            <div className="charts-grid">
-                <ChartCard title="Entidades por Tipo" color="#6BA543" data={data.entidades} />
-                <ChartCard title="Estruturas por Tipo" color="#3A83F5" data={data.estruturas} />
-            </div>
-        </div>
-    )
-}
-
-function ChartCard({ title, data, color }) {
-    const hasData = Array.isArray(data) && data.length > 0
-
-    return (
-        <div className="chart-card">
-            <h3>{title}</h3>
-            <div className="chart-card__body">
-                {hasData ? (
-                    <ResponsiveContainer width="100%" height="100%">
-                        <BarChart data={data} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                            <CartesianGrid stroke="#ccc" strokeDasharray="3 3" />
-                            <XAxis dataKey="tipo" tick={{ fill: '#3A3A3A', fontFamily: 'Minecraftia, sans-serif', fontSize: 12 }} interval={0} angle={-10} textAnchor="end" height={60} />
-                            <YAxis tick={{ fill: '#3A3A3A', fontFamily: 'Minecraftia, sans-serif', fontSize: 12 }} allowDecimals={false} />
-                            <Tooltip contentStyle={{ background: '#1E1E1E', border: '2px solid #5E5E5E', borderRadius: 0, color: '#fff' }} />
-                            <Bar dataKey="quantidade" fill={color} />
-                        </BarChart>
-                    </ResponsiveContainer>
-                ) : (
-                    <div className="minecraft-state minecraft-empty">
-                        <p>Nada registrado para este mundo.</p>
-                    </div>
-                )}
-            </div>
-        </div>
     )
 }
