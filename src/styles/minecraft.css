@@ -384,6 +384,18 @@ body {
     flex: 1;
 }
 
+.coord-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.coord-grid input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
 .mc-form__actions {
     display: flex;
     gap: 12px;
