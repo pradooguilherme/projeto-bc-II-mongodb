@@ -481,19 +481,25 @@ export class MundoDetalhesPage {
     #renderCoordinateFields(required = false) {
         const attrs = required ? 'required' : ''
         return `
-            <div class="mc-form__coordinates">
-                <label>
-                    <span>X</span>
-                    <input type="number" name="x" ${attrs} />
-                </label>
-                <label>
-                    <span>Y</span>
-                    <input type="number" name="y" ${attrs} />
-                </label>
-                <label>
-                    <span>Z</span>
-                    <input type="number" name="z" ${attrs} />
-                </label>
+            <div class="mc-form__coordinates coord-grid">
+                <div>
+                    <label>
+                        <span>X</span>
+                        <input type="number" name="x" ${attrs} />
+                    </label>
+                </div>
+                <div>
+                    <label>
+                        <span>Y</span>
+                        <input type="number" name="y" ${attrs} />
+                    </label>
+                </div>
+                <div>
+                    <label>
+                        <span>Z</span>
+                        <input type="number" name="z" ${attrs} />
+                    </label>
+                </div>
             </div>
         `
     }
