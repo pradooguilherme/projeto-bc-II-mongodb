@@ -37,49 +37,47 @@ export async function getDetalhesMundo(id) {
 
     const { rows: portais } = await query(
         `SELECT 
-            p.id,
-            p.tipo_portal,
+            pi.id,
+            pt.nome AS tipo_portal,
             origem.nome AS origem_mundo,
-            destino.nome AS destino_mundo,
-            p.x,
-            p.y,
-            p.z
-        FROM portal p
-        JOIN mundo origem ON origem.id = p.origem_mundo
-        JOIN mundo destino ON destino.id = p.destino_mundo
-        WHERE p.origem_mundo = $1 OR p.destino_mundo = $1
-        ORDER BY p.id`,
+            destino.nome AS destino_mundo
+        FROM portal_instancia pi
+        JOIN portal_tipo pt ON pt.id = pi.tipo_id
+        JOIN mundo origem ON origem.id = pi.origem_mundo_id
+        JOIN mundo destino ON destino.id = pi.destino_mundo_id
+        WHERE pi.origem_mundo_id = $1 OR pi.destino_mundo_id = $1
+        ORDER BY pi.id`,
         [id]
     )
 
     const { rows: estruturas } = await query(
         `SELECT 
-            e.id,
-            e.tipo,
-            e.x,
-            e.y,
-            e.z
-        FROM mundo_contem_estrutura mce
-        JOIN estrutura e ON e.id = mce.estrutura_id
-        WHERE mce.mundo_id = $1
-        ORDER BY e.id`,
+            si.id,
+            st.nome AS tipo,
+            si.x,
+            si.y,
+            si.z
+        FROM estrutura_instancia si
+        JOIN estrutura_tipo st ON st.id = si.tipo_id
+        WHERE si.mundo_id = $1
+        ORDER BY si.id`,
         [id]
     )
 
     const { rows: entidades } = await query(
         `SELECT 
             e.id,
-            e.tipo,
+            et.nome AS tipo,
             e.nome,
             e.vida_atual,
             e.inventario,
             ce.x,
             ce.y,
             ce.z
-        FROM mundo_contem_entidade mce
-        JOIN entidade e ON e.id = mce.entidade_id
+        FROM entidade e
+        JOIN entidade_tipo et ON et.id = e.tipo_id
         LEFT JOIN coordenada_entidade ce ON ce.entidade_id = e.id
-        WHERE mce.mundo_id = $1
+        WHERE e.mundo_id = $1
         ORDER BY e.id`,
         [id]
     )
@@ -103,21 +101,21 @@ export async function getEstatisticas(id) {
     }
 
     const { rows: entidadesRows } = await query(
-        `SELECT e.tipo AS tipo, COUNT(*) AS quantidade
-        FROM mundo_contem_entidade mce
-        JOIN entidade e ON e.id = mce.entidade_id
-        WHERE mce.mundo_id = $1
-        GROUP BY e.tipo
+        `SELECT et.nome AS tipo, COUNT(*) AS quantidade
+        FROM entidade e
+        JOIN entidade_tipo et ON et.id = e.tipo_id
+        WHERE e.mundo_id = $1
+        GROUP BY et.nome
         ORDER BY quantidade DESC`,
         [id]
     )
 
     const { rows: estruturasRows } = await query(
-        `SELECT e.tipo AS tipo, COUNT(*) AS quantidade
-        FROM mundo_contem_estrutura mce
-        JOIN estrutura e ON e.id = mce.estrutura_id
-        WHERE mce.mundo_id = $1
-        GROUP BY e.tipo
+        `SELECT st.nome AS tipo, COUNT(*) AS quantidade
+        FROM estrutura_instancia si
+        JOIN estrutura_tipo st ON st.id = si.tipo_id
+        WHERE si.mundo_id = $1
+        GROUP BY st.nome
         ORDER BY quantidade DESC`,
         [id]
     )
@@ -136,8 +134,8 @@ export async function getEstatisticas(id) {
 }
 
 export async function criarEntidade(mundoId, payload) {
-    const tipoNome = await obterTipoEntidadePorId(payload.tipo_id)
-    if (!tipoNome) {
+    const tipo = await obterTipoEntidadePorId(payload.tipo_id)
+    if (!tipo) {
         const error = new Error('Tipo de entidade inválido')
         error.status = 400
         throw error
@@ -148,10 +146,10 @@ export async function criarEntidade(mundoId, payload) {
         await client.query('BEGIN')
 
         const { rows } = await client.query(
-            `INSERT INTO entidade (nome, tipo, vida_atual, inventario)
-            VALUES ($1, $2, $3, $4)
-            RETURNING id, nome, tipo, vida_atual, inventario`,
-            [payload.nome, tipoNome, payload.vida_atual ?? null, payload.inventario ?? null]
+            `INSERT INTO entidade (tipo_id, mundo_id, nome, vida_atual, inventario)
+            VALUES ($1, $2, $3, $4, $5)
+            RETURNING id, tipo_id, mundo_id, nome, vida_atual, inventario`,
+            [payload.tipo_id, mundoId, payload.nome, payload.vida_atual ?? null, payload.inventario ?? null]
         )
 
         const entidade = rows[0]
@@ -164,14 +162,8 @@ export async function criarEntidade(mundoId, payload) {
             )
         }
 
-        await client.query(
-            `INSERT INTO mundo_contem_entidade (mundo_id, entidade_id)
-            VALUES ($1, $2)`,
-            [mundoId, entidade.id]
-        )
-
         await client.query('COMMIT')
-        return entidade
+        return { ...entidade, tipo: tipo.nome }
     } catch (error) {
         await client.query('ROLLBACK')
         throw error
@@ -181,40 +173,22 @@ export async function criarEntidade(mundoId, payload) {
 }
 
 export async function criarEstrutura(mundoId, payload) {
-    const tipoNome = await obterTipoEstruturaPorId(payload.tipo_id)
-    if (!tipoNome) {
+    const tipo = await obterTipoEstruturaPorId(payload.tipo_id)
+    if (!tipo) {
         const error = new Error('Tipo de estrutura inválido')
         error.status = 400
         throw error
     }
 
-    const client = await getClient()
-    try {
-        await client.query('BEGIN')
+    const { rows } = await query(
+        `INSERT INTO estrutura_instancia (tipo_id, mundo_id, x, y, z)
+        VALUES ($1, $2, $3, $4, $5)
+        RETURNING id, tipo_id, mundo_id, x, y, z`,
+        [payload.tipo_id, mundoId, payload.x, payload.y, payload.z]
+    )
 
-        const { rows } = await client.query(
-            `INSERT INTO estrutura (tipo, x, y, z)
-            VALUES ($1, $2, $3, $4)
-            RETURNING id, tipo, x, y, z`,
-            [tipoNome, payload.x, payload.y, payload.z]
-        )
-
-        const estrutura = rows[0]
-
-        await client.query(
-            `INSERT INTO mundo_contem_estrutura (mundo_id, estrutura_id)
-            VALUES ($1, $2)`,
-            [mundoId, estrutura.id]
-        )
-
-        await client.query('COMMIT')
-        return estrutura
-    } catch (error) {
-        await client.query('ROLLBACK')
-        throw error
-    } finally {
-        client.release()
-    }
+    const estrutura = rows[0]
+    return { ...estrutura, tipo: tipo.nome }
 }
 
 async function getMundoPorId(id) {
@@ -262,8 +236,8 @@ function validarCompatibilidadePortal(tipoNome, origemDimensao, destinoDimensao)
 }
 
 export async function criarPortal(mundoId, payload) {
-    const tipoNome = await obterTipoPortalPorId(payload.tipo_id)
-    if (!tipoNome) {
+    const portalTipo = await obterTipoPortalPorId(payload.tipo_id)
+    if (!portalTipo) {
         const error = new Error('Tipo de portal inválido')
         error.status = 400
         throw error
@@ -272,18 +246,22 @@ export async function criarPortal(mundoId, payload) {
     const origemMundo = await getMundoPorId(mundoId)
     const destinoMundo = await getMundoPorId(payload.destino_mundo_id)
 
-    if (!validarCompatibilidadePortal(tipoNome, origemMundo.dimensao, destinoMundo.dimensao)) {
+    if (!validarCompatibilidadePortal(portalTipo.nome, origemMundo.dimensao, destinoMundo.dimensao)) {
         const error = new Error('Portal incompatível com os mundos selecionados')
         error.status = 400
         throw error
     }
 
     const { rows } = await query(
-        `INSERT INTO portal (tipo_portal, origem_mundo, destino_mundo, x, y, z)
-        VALUES ($1, $2, $3, $4, $5, $6)
-        RETURNING id, tipo_portal, origem_mundo, destino_mundo, x, y, z`,
-        [tipoNome, mundoId, payload.destino_mundo_id, payload.x, payload.y, payload.z]
+        `INSERT INTO portal_instancia (tipo_id, origem_mundo_id, destino_mundo_id)
+        VALUES ($1, $2, $3)
+        RETURNING id, tipo_id, origem_mundo_id, destino_mundo_id`,
+        [payload.tipo_id, mundoId, payload.destino_mundo_id]
     )
 
-    return rows[0]
+    const portal = rows[0]
+    return {
+        ...portal,
+        tipo_portal: portalTipo.nome
+    }
 }
