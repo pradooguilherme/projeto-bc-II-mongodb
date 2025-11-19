@@ -1,12 +1,11 @@
 import dotenv from 'dotenv'
 dotenv.config()
 import app from './app.js'
-import { env } from '../config/env.js'
 import { assertDatabaseIsUp } from './db/index.js'
 
 app.get('/', (req, res) => res.send('Hello World'))
 
-const port = Number(env.PORT) || 3000
+const port = 3000
 
 const start = async () => {
 
