@@ -4,7 +4,8 @@ import {
     getEstatisticas as getEstatisticasService,
     criarEntidade as criarEntidadeService,
     criarEstrutura as criarEstruturaService,
-    criarPortal as criarPortalService
+    criarPortal as criarPortalService,
+    criarMundo as criarMundoService
 } from '../services/mundos.service.js'
 
 export async function getMundos(req, res, next) {
@@ -147,6 +148,28 @@ export async function criarPortal(req, res, next) {
         if (error.status) {
             return res.status(error.status).json({ message: error.message })
         }
+        next(error)
+    }
+}
+
+export async function criarMundo(req, res, next) {
+    try {
+        const nome = (req.body.nome ?? '').trim()
+        const seed = Number(req.body.seed)
+        const tickRate = Number(req.body.tick_rate ?? req.body.tickRate)
+
+        if (!nome || Number.isNaN(seed) || Number.isNaN(tickRate)) {
+            return res.status(400).json({ message: 'Dados inválidos para criação de mundo' })
+        }
+
+        const mundo = await criarMundoService({
+            nome,
+            seed,
+            tick_rate: tickRate
+        })
+
+        res.status(201).json(mundo)
+    } catch (error) {
         next(error)
     }
 }

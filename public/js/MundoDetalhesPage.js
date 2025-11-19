@@ -79,6 +79,7 @@ export class MundoDetalhesPage {
         this.actionsContainer = this.root.querySelector('.actions-row')
 
         this.#setupActions()
+        this.#setupEntityDetailsListener()
     }
 
     #setLoadingState() {
@@ -104,6 +105,39 @@ export class MundoDetalhesPage {
                 this.#openModal('portal')
             }
         })
+    }
+
+    #setupEntityDetailsListener() {
+        if (!this.contentElement) return
+
+        this.contentElement.addEventListener('click', (event) => {
+            const card = this.#getEntityCardFromEvent(event)
+            if (!card) return
+            this.#handleEntitySelection(card)
+        })
+
+        this.contentElement.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return
+            const card = this.#getEntityCardFromEvent(event)
+            if (!card) return
+            event.preventDefault()
+            this.#handleEntitySelection(card)
+        })
+    }
+
+    #getEntityCardFromEvent(event) {
+        const target = event.target
+        if (!target || typeof target.closest !== 'function') return null
+        return target.closest('[data-entity-card]')
+    }
+
+    #handleEntitySelection(card) {
+        const entidadeId = Number(card?.dataset?.entityId)
+        if (Number.isNaN(entidadeId)) return
+        const entidade = this.state?.data?.entidades?.find((item) => item.id === entidadeId)
+        if (entidade) {
+            this.#openEntityDetailsModal(entidade)
+        }
     }
 
     #showError(message) {
@@ -276,7 +310,13 @@ export class MundoDetalhesPage {
                 : ''
 
             return `
-                <article class="details-card details-card--stacked">
+                <article 
+                    class="details-card details-card--stacked"
+                    data-entity-card="true"
+                    data-entity-id="${entidade.id}"
+                    role="button"
+                    tabindex="0"
+                >
                     <h3 class="details-card__title">${entidade.nome}</h3>
                     <p class="details-card__meta"><strong>Tipo:</strong> ${entidade.tipo}</p>
                     <p class="details-card__meta"><strong>Vida atual:</strong> ${entidade.vida_atual ?? '—'}</p>
@@ -288,6 +328,37 @@ export class MundoDetalhesPage {
 
         const body = `<div class="details-grid">${cards.join('')}</div>`
         return this.#renderSection('Entidades presentes no mundo', body)
+    }
+
+    #renderEntityDetailsContent(entidade) {
+        const itens = Array.isArray(entidade?.itens) ? entidade.itens : []
+        return `
+            <div class="details-grid">
+                <article class="details-card details-card--stacked">
+                    <h3 class="details-card__title">${entidade.nome}</h3>
+                    <p class="details-card__meta"><strong>Tipo:</strong> ${entidade.tipo}</p>
+                    <p class="details-card__meta"><strong>Vida atual:</strong> ${entidade.vida_atual ?? '—'}</p>
+                    <p class="details-card__meta"><strong>Inventário:</strong> ${this.#formatInventario(entidade.inventario)}</p>
+                    <p class="details-card__meta"><strong>Coordenadas:</strong> ${this.#formatCoordinates(entidade)}</p>
+                </article>
+                <article class="details-card details-card--stacked">
+                    <h3 class="details-card__title">Itens carregados</h3>
+                    ${this.#renderEntityItems(itens)}
+                </article>
+            </div>
+        `
+    }
+
+    #renderEntityItems(items = []) {
+        if (!items.length) {
+            return `<p class="details-card__meta">Nenhum item carregado.</p>`
+        }
+
+        return items.map((item) => `
+            <p class="details-card__meta">
+                <strong>${item.tipo_item}</strong> — Durabilidade: ${this.#formatDurabilidade(item.durabilidade)}
+            </p>
+        `).join('')
     }
 
     #renderEmptyMessage(message) {
@@ -310,6 +381,22 @@ export class MundoDetalhesPage {
         }
 
         return String(inventario)
+    }
+
+    #formatCoordinates(entidade) {
+        const values = [entidade?.x, entidade?.y, entidade?.z]
+        const hasCoordinate = values.some((value) => value !== null && value !== undefined)
+        if (!hasCoordinate) {
+            return '—'
+        }
+        return `(${entidade.x ?? '—'}, ${entidade.y ?? '—'}, ${entidade.z ?? '—'})`
+    }
+
+    #formatDurabilidade(value) {
+        if (value === null || value === undefined || value === '') {
+            return '—'
+        }
+        return String(value)
     }
 
     #updateVisualization() {
@@ -397,6 +484,39 @@ export class MundoDetalhesPage {
         form?.addEventListener('submit', (event) => {
             event.preventDefault()
             this.#handleFormSubmit(type, event.currentTarget)
+        })
+
+        this.modalRoot.appendChild(modal)
+        this.activeModal = modal
+    }
+
+    #openEntityDetailsModal(entidade) {
+        if (!this.modalRoot || !entidade) return
+
+        this.#closeModal()
+
+        const modal = document.createElement('div')
+        modal.className = 'mc-modal'
+        modal.innerHTML = `
+            <div class="mc-modal__backdrop" data-close-modal="true"></div>
+            <div class="mc-modal__content">
+                <header class="mc-modal__header">
+                    <h3>Detalhes da Entidade</h3>
+                    <button type="button" class="mc-modal__close" data-close-modal="true">×</button>
+                </header>
+                <div class="mc-form">
+                    ${this.#renderEntityDetailsContent(entidade)}
+                </div>
+                <div class="mc-form__actions">
+                    <button type="button" class="minecraft-button minecraft-button--secondary" data-close-modal="true">Fechar</button>
+                </div>
+            </div>
+        `
+
+        modal.addEventListener('click', (event) => {
+            if (event.target.classList.contains('mc-modal') || event.target.dataset.closeModal === 'true') {
+                this.#closeModal()
+            }
         })
 
         this.modalRoot.appendChild(modal)

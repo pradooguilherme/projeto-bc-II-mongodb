@@ -64,7 +64,7 @@ export async function getDetalhesMundo(id) {
         [id]
     )
 
-    const { rows: entidades } = await query(
+    const { rows: entidadesRows } = await query(
         `SELECT 
             e.id,
             et.nome AS tipo,
@@ -82,12 +82,15 @@ export async function getDetalhesMundo(id) {
         [id]
     )
 
+    const entidades = entidadesRows ?? []
+    const entidadesComItens = await anexarItensEntidades(entidades)
+
     return {
         mundo,
         biomas,
         portais,
         estruturas,
-        entidades
+        entidades: entidadesComItens
     }
 }
 
@@ -264,4 +267,52 @@ export async function criarPortal(mundoId, payload) {
         ...portal,
         tipo_portal: portalTipo.nome
     }
+}
+
+export async function criarMundo(payload) {
+    const { rows } = await query(
+        `INSERT INTO mundo (nome, seed, tick_rate)
+        VALUES ($1, $2, $3)
+        RETURNING id, nome, seed, tick_rate`,
+        [payload.nome, payload.seed, payload.tick_rate]
+    )
+
+    return formatarMundo(rows[0])
+}
+
+async function anexarItensEntidades(entidades) {
+    if (!entidades.length) {
+        return []
+    }
+
+    const entidadeIds = entidades.map((entidade) => entidade.id)
+    const { rows: itens } = await query(
+        `SELECT 
+            item_instancia.id,
+            item_instancia.dono_entidade_id AS entidade_id,
+            item_tipo.nome AS tipo_item,
+            item_instancia.durabilidade
+        FROM item_instancia
+        JOIN item_tipo ON item_tipo.id = item_instancia.tipo_id
+        WHERE item_instancia.dono_entidade_id = ANY($1::int[])
+        ORDER BY item_instancia.id`,
+        [entidadeIds]
+    )
+
+    const itensPorEntidade = itens.reduce((acc, item) => {
+        if (!acc.has(item.entidade_id)) {
+            acc.set(item.entidade_id, [])
+        }
+        acc.get(item.entidade_id).push({
+            id: item.id,
+            tipo_item: item.tipo_item,
+            durabilidade: item.durabilidade
+        })
+        return acc
+    }, new Map())
+
+    return entidades.map((entidade) => ({
+        ...entidade,
+        itens: itensPorEntidade.get(entidade.id) ?? []
+    }))
 }
