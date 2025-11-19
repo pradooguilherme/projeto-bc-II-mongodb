@@ -1,80 +1,35 @@
 import { query } from '../db/index.js'
 
-const tipoQueries = {
-    entidade: {
-        table: 'entidade',
-        column: 'tipo'
-    },
-    estrutura: {
-        table: 'estrutura',
-        column: 'tipo'
-    },
-    portal: {
-        table: 'portal',
-        column: 'tipo_portal'
-    }
-}
-
-function buildDistinctTipoQuery({ table, column }) {
-    return `
-        SELECT
-            ROW_NUMBER() OVER (ORDER BY ${column}) AS id,
-            ${column} AS nome
-        FROM (
-            SELECT DISTINCT ${column}
-            FROM ${table}
-            WHERE ${column} IS NOT NULL AND ${column} <> ''
-        ) AS base
-    `
-}
-
-async function listarTipos(config) {
-    const { rows } = await query(
-        `
-        SELECT id, nome
-        FROM (
-            ${buildDistinctTipoQuery(config)}
-        ) AS enumerated
-        ORDER BY nome
-        `
-    )
+async function listarTipos(tableName) {
+    const { rows } = await query(`SELECT id, nome FROM ${tableName} ORDER BY nome`)
     return rows
 }
 
-async function obterTipoPorId(config, id) {
-    const { rows } = await query(
-        `
-        SELECT nome
-        FROM (
-            ${buildDistinctTipoQuery(config)}
-        ) AS enumerated
-        WHERE id = $1
-        `,
-        [id]
-    )
-    return rows[0]?.nome ?? null
+async function obterTipoPorId(tableName, id) {
+    const { rows } = await query(`SELECT id, nome FROM ${tableName} WHERE id = $1`, [id])
+    return rows[0] ?? null
 }
 
 export async function listarTiposEntidades() {
-    return listarTipos(tipoQueries.entidade)
+    return listarTipos('entidade_tipo')
 }
 
 export async function listarTiposEstruturas() {
-    return listarTipos(tipoQueries.estrutura)
+    return listarTipos('estrutura_tipo')
 }
 
 export async function listarTiposPortais() {
-    return listarTipos(tipoQueries.portal)
+    return listarTipos('portal_tipo')
 }
 
 export async function obterTipoEntidadePorId(tipoId) {
-    return obterTipoPorId(tipoQueries.entidade, tipoId)
+    return obterTipoPorId('entidade_tipo', tipoId)
 }
 
 export async function obterTipoEstruturaPorId(tipoId) {
-    return obterTipoPorId(tipoQueries.estrutura, tipoId)
+    return obterTipoPorId('estrutura_tipo', tipoId)
 }
 
 export async function obterTipoPortalPorId(tipoId) {
-    return obterTipoPorId(tipoQueries.portal, tipoId)
+    return obterTipoPorId('portal_tipo', tipoId)
 }
