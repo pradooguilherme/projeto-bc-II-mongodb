@@ -1,45 +1,50 @@
-import pkg from "pg";
-const { Pool } = pkg;
-import dotenv from "dotenv";
-dotenv.config();
+import { MongoClient } from 'mongodb'
+import dotenv from 'dotenv'
+dotenv.config()
 
-export const pool = new Pool({
-    connectionString: process.env.DATABASE_URL,
-    ssl: { rejectUnauthorized: false }
-});
+const connectionString = process.env.MONGO_URL
+    || process.env.MONGODB_URI
+    || process.env.DATABASE_URL
+    || 'mongodb://localhost:27017/minecraftdb'
 
-export const query = async (text, params) => {
-    const start = Date.now()
-    const res = await pool.query(text, params)
-    const duration = Date.now() - start
-    console.log('Executed query', {text, duration, rows: res.rowCount})
-    return res
+const mongoClient = new MongoClient(connectionString)
+let dbInstance = null
+
+function resolveDbName(uri) {
+    if (process.env.MONGO_DB_NAME) return process.env.MONGO_DB_NAME
+
+    try {
+        const parsed = new URL(uri)
+        const name = (parsed.pathname ?? '').replace(/^\//, '')
+        return name || 'minecraftdb'
+    } catch (error) {
+        const parts = uri.split('/')
+        const last = parts[parts.length - 1] ?? ''
+        return last.split('?')[0] || 'minecraftdb'
+    }
 }
 
-export const getClient = async () => {
-    const client = await pool.connect()
-    const originalQuery = client.query
-    const originalRelease = client.release
-
-    const timeout = setTimeout(() => {
-        console.error('A client has been checked out for more than 5 seconds!')
-        console.error(`The last executed query on this client was: ${client.lastQuery}`)
-    }, 5000)
-
-    client.query = (...args) => {
-        client.lastQuery = args
-        return originalQuery.apply(client, args)
+async function connect() {
+    if (dbInstance) {
+        return dbInstance
     }
 
-    client.release = () => {
-        clearTimeout(timeout)
-        client.query = originalQuery
-        client.release = originalRelease
-        return originalRelease.apply(client)
-    }
-    return client
+    await mongoClient.connect()
+    const dbName = resolveDbName(connectionString)
+    dbInstance = mongoClient.db(dbName)
+    return dbInstance
 }
 
-export async function assertDatabaseIsUp(params) {
-    await pool.query('SELECT 1')
+export async function getDb() {
+    return connect()
+}
+
+export async function getCollection(name) {
+    const db = await getDb()
+    return db.collection(name)
+}
+
+export async function assertDatabaseIsUp() {
+    const db = await getDb()
+    await db.command({ ping: 1 })
 }
